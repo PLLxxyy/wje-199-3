@@ -49,3 +49,22 @@ export function getTodayStr(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+
+export const UNKNOWN_PAYER_ID = '';
+export const UNKNOWN_PAYER_NAME = '未知付款人';
+export const UNKNOWN_PAYER_COLOR = '#999999';
+
+export interface PayerDisplay {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export function getPayerDisplay(members: Member[], payerId: string): PayerDisplay {
+  if (!payerId) {
+    return { id: UNKNOWN_PAYER_ID, name: UNKNOWN_PAYER_NAME, color: UNKNOWN_PAYER_COLOR };
+  }
+  const member = members.find(m => m.id === payerId);
+  if (member) return member;
+  return { id: UNKNOWN_PAYER_ID, name: UNKNOWN_PAYER_NAME, color: UNKNOWN_PAYER_COLOR };
+}

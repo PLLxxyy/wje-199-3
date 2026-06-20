@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { CATEGORIES, getCategoryById, Member } from '../types/Expense';
+import { CATEGORIES, Member, getPayerDisplay, UNKNOWN_PAYER_ID, UNKNOWN_PAYER_NAME, UNKNOWN_PAYER_COLOR } from '../types/Expense';
 import { Expense } from '../types/Expense';
 
 interface HomePageProps {
@@ -15,15 +15,17 @@ interface HomePageProps {
   roommates: number;
   onAddClick: () => void;
   onDelete: (id: string) => void;
+  onSetPayer: (id: string, payer: string) => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
   year, month, onPrevMonth, onNextMonth,
   monthTotal, categoryTotals, payerTotals, expenses,
-  members, roommates, onAddClick, onDelete,
+  members, roommates, onAddClick, onDelete, onSetPayer,
 }) => {
   const [expandedCat, setExpandedCat] = useState<string | null>(null);
   const [showSplit, setShowSplit] = useState(false);
+  const [editingPayerId, setEditingPayerId] = useState<string | null>(null);
 
   const monthLabel = `${year}年${month}月`;
 
@@ -39,19 +41,29 @@ export const HomePage: React.FC<HomePageProps> = ({
   }, [categoryTotals, expenses]);
 
   const payerItems = useMemo(() => {
-    return members
-      .map(m => ({
-        ...m,
-        total: payerTotals[m.id] || 0,
-        count: expenses.filter(e => e.payer === m.id).length,
-      }))
-      .filter(item => item.total > 0)
-      .sort((a, b) => b.total - a.total);
+    const items: { id: string; name: string; color: string; total: number; count: number }[] = [];
+    for (const m of members) {
+      const total = payerTotals[m.id] || 0;
+      const count = expenses.filter(e => e.payer === m.id).length;
+      if (total > 0) {
+        items.push({ ...m, total, count });
+      }
+    }
+    const unknownTotal = payerTotals[UNKNOWN_PAYER_ID] || 0;
+    const unknownCount = expenses.filter(e => !e.payer).length;
+    if (unknownTotal > 0) {
+      items.push({
+        id: UNKNOWN_PAYER_ID,
+        name: UNKNOWN_PAYER_NAME,
+        color: UNKNOWN_PAYER_COLOR,
+        total: unknownTotal,
+        count: unknownCount,
+      });
+    }
+    return items.sort((a, b) => b.total - a.total);
   }, [members, payerTotals, expenses]);
 
   const perPerson = roommates > 0 ? monthTotal / roommates : 0;
-
-  const getMemberById = (id: string) => members.find(m => m.id === id);
 
   const groupedExpenses = useMemo(() => {
     if (!expandedCat) return [];
@@ -61,6 +73,17 @@ export const HomePage: React.FC<HomePageProps> = ({
   }, [expenses, expandedCat]);
 
   const formatAmount = (v: number) => v.toFixed(v % 1 === 0 ? 0 : 2);
+
+  const handlePayerClick = (e: React.MouseEvent, expenseId: string) => {
+    e.stopPropagation();
+    setEditingPayerId(editingPayerId === expenseId ? null : expenseId);
+  };
+
+  const handleSelectPayer = (e: React.MouseEvent, expenseId: string, payerId: string) => {
+    e.stopPropagation();
+    onSetPayer(expenseId, payerId);
+    setEditingPayerId(null);
+  };
 
   return (
     <div className="page">
@@ -85,7 +108,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="section-title">谁花了多少</div>
             <div className="cat-card">
               {payerItems.map(item => (
-                <div key={item.id} className="cat-item">
+                <div key={item.id || 'unknown'} className="cat-item">
                   <div
                     className="cat-icon"
                     style={{ background: item.color + '20', color: item.color }}
@@ -129,20 +152,38 @@ export const HomePage: React.FC<HomePageProps> = ({
                   {expandedCat === item.id && groupedExpenses.length > 0 && (
                     <>
                       {groupedExpenses.map(exp => {
-                        const payer = getMemberById(exp.payer);
+                        const payer = getPayerDisplay(members, exp.payer);
+                        const isUnknown = !exp.payer;
+                        const isEditing = editingPayerId === exp.id;
                         return (
                           <div className="expense-row" key={exp.id}>
                             <span className="expense-date">{exp.date.slice(5)}</span>
                             <span className="expense-note">{exp.note || '-'}</span>
-                            {payer && (
+                            {isEditing ? (
+                              <div className="payer-picker-popup" onClick={e => e.stopPropagation()}>
+                                {members.map(m => (
+                                  <span
+                                    key={m.id}
+                                    className="payer-picker-item"
+                                    style={{ background: m.color + '20', color: m.color }}
+                                    onClick={e => handleSelectPayer(e, exp.id, m.id)}
+                                  >
+                                    {m.name}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
                               <span
-                                className="expense-payer"
+                                className={`expense-payer ${isUnknown ? 'expense-payer-unknown' : ''}`}
                                 style={{
                                   background: payer.color + '20',
                                   color: payer.color,
                                 }}
+                                onClick={e => handlePayerClick(e, exp.id)}
+                                title={isUnknown ? '点击选择付款人' : '点击更换付款人'}
                               >
                                 {payer.name}
+                                {isUnknown && ' ▾'}
                               </span>
                             )}
                             <span className="expense-amount">¥{formatAmount(exp.amount)}</span>

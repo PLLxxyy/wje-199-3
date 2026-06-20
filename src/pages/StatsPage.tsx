@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { CATEGORIES, Member } from '../types/Expense';
+import { CATEGORIES, Member, UNKNOWN_PAYER_ID, UNKNOWN_PAYER_NAME, UNKNOWN_PAYER_COLOR } from '../types/Expense';
 import { BarChart } from '../components/BarChart';
 
 interface StatsPageProps {
@@ -32,14 +32,28 @@ export const StatsPage: React.FC<StatsPageProps> = ({
   }, [categoryTotals, monthTotal]);
 
   const sortedPayers = useMemo(() => {
-    return members
-      .map(m => ({
-        ...m,
-        amount: payerTotals[m.id] || 0,
-        pct: monthTotal > 0 ? ((payerTotals[m.id] || 0) / monthTotal * 100) : 0,
-      }))
-      .filter(p => p.amount > 0)
-      .sort((a, b) => b.amount - a.amount);
+    const payers: { id: string; name: string; color: string; amount: number; pct: number }[] = [];
+    for (const m of members) {
+      const amount = payerTotals[m.id] || 0;
+      if (amount > 0) {
+        payers.push({
+          ...m,
+          amount,
+          pct: monthTotal > 0 ? (amount / monthTotal * 100) : 0,
+        });
+      }
+    }
+    const unknownAmount = payerTotals[UNKNOWN_PAYER_ID] || 0;
+    if (unknownAmount > 0) {
+      payers.push({
+        id: UNKNOWN_PAYER_ID,
+        name: UNKNOWN_PAYER_NAME,
+        color: UNKNOWN_PAYER_COLOR,
+        amount: unknownAmount,
+        pct: monthTotal > 0 ? (unknownAmount / monthTotal * 100) : 0,
+      });
+    }
+    return payers.sort((a, b) => b.amount - a.amount);
   }, [members, payerTotals, monthTotal]);
 
   const hasData = monthTotal > 0;
@@ -70,7 +84,7 @@ export const StatsPage: React.FC<StatsPageProps> = ({
           <div className="chart-card">
             <div className="chart-title">谁花了多少</div>
             {sortedPayers.map(payer => (
-              <div key={payer.id} style={{ marginBottom: 12 }}>
+              <div key={payer.id || 'unknown-payer'} style={{ marginBottom: 12 }}>
                 <div style={{
                   display: 'flex', justifyContent: 'space-between',
                   fontSize: 14, marginBottom: 4

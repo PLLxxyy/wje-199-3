@@ -39,7 +39,7 @@ export function loadData(): AppData {
     const expenses = Array.isArray(data.expenses)
       ? data.expenses.map(e => ({
           ...e,
-          payer: e.payer || (members.length > 0 ? members[0].id : ''),
+          payer: e.payer || '',
         }))
       : [];
 
@@ -87,5 +87,13 @@ export function deleteMember(members: Member[], id: string): Member[] {
 export function getMemberById(members: Member[], id: string): Member | undefined {
   return members.find(m => m.id === id);
 }
+
+export function updateExpensePayer(expenses: Expense[], id: string, payer: string): Expense[] {
+  return expenses.map(e => (e.id === id ? { ...e, payer } : e));
+}
+
+export const UNKNOWN_PAYER_ID = '';
+export const UNKNOWN_PAYER_NAME = '未知付款人';
+export const UNKNOWN_PAYER_COLOR = '#999999';
 
 export { MEMBER_COLORS };

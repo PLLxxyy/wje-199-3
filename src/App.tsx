@@ -16,7 +16,7 @@ const App: React.FC = () => {
     data, add, remove, setRoommates, clearAll,
     getMonthExpenses, getMonthTotal, getCategoryTotal,
     getYearTotal, getMonthlyTotals, getPayerTotal,
-    addMember, updateMember, removeMember,
+    addMember, updateMember, removeMember, setExpensePayer,
   } = useExpenses();
 
   const [tab, setTab] = useState('home');
@@ -88,6 +88,7 @@ const App: React.FC = () => {
           roommates={data.roommates}
           onAddClick={() => setShowAdd(true)}
           onDelete={remove}
+          onSetPayer={setExpensePayer}
         />
       )}
 
