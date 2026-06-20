@@ -1,23 +1,25 @@
 import React, { useState } from 'react';
-import { CATEGORIES, getTodayStr } from '../types/Expense';
+import { CATEGORIES, getTodayStr, Member } from '../types/Expense';
 
 interface AddExpenseModalProps {
-  onSubmit: (category: string, amount: number, note: string, date: string) => void;
+  members: Member[];
+  onSubmit: (category: string, amount: number, note: string, date: string, payer: string) => void;
   onClose: () => void;
 }
 
-export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ onSubmit, onClose }) => {
+export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ members, onSubmit, onClose }) => {
   const [category, setCategory] = useState(CATEGORIES[0].id);
   const [amountStr, setAmountStr] = useState('');
   const [note, setNote] = useState('');
   const [date, setDate] = useState(getTodayStr());
+  const [payer, setPayer] = useState(members.length > 0 ? members[0].id : '');
 
   const amount = parseFloat(amountStr) || 0;
-  const valid = amount > 0;
+  const valid = amount > 0 && payer !== '';
 
   const handleSubmit = () => {
     if (!valid) return;
-    onSubmit(category, amount, note.trim(), date);
+    onSubmit(category, amount, note.trim(), date, payer);
     onClose();
   };
 
@@ -55,6 +57,25 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({ onSubmit, onCl
               onChange={e => setAmountStr(e.target.value)}
               autoFocus
             />
+          </div>
+        </div>
+
+        <div className="form-row">
+          <label className="form-label">付款人</label>
+          <div className="payer-grid">
+            {members.map(member => (
+              <div
+                key={member.id}
+                className={`payer-chip ${payer === member.id ? 'selected' : ''}`}
+                onClick={() => setPayer(member.id)}
+                style={{ borderColor: payer === member.id ? member.color : undefined }}
+              >
+                <div className="payer-avatar" style={{ background: member.color }}>
+                  {member.name.charAt(0)}
+                </div>
+                <span className="payer-name">{member.name}</span>
+              </div>
+            ))}
           </div>
         </div>
 

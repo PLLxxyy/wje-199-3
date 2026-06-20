@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
-import { Expense, AppData, getMonthKey } from '../types/Expense';
-import { loadData, saveData, addExpense, deleteExpense, generateId } from '../utils/storage';
+import { Expense, AppData, getMonthKey, Member } from '../types/Expense';
+import { loadData, saveData, addExpense, deleteExpense, generateId, addMember as addMemberUtil, updateMember as updateMemberUtil, deleteMember as deleteMemberUtil } from '../utils/storage';
 
 export function useExpenses() {
   const [data, setData] = useState<AppData>(() => loadData());
@@ -9,7 +9,7 @@ export function useExpenses() {
     saveData(data);
   }, [data]);
 
-  const add = useCallback((category: string, amount: number, note: string, date: string) => {
+  const add = useCallback((category: string, amount: number, note: string, date: string, payer: string) => {
     const expense: Expense = {
       id: generateId(),
       category,
@@ -17,6 +17,7 @@ export function useExpenses() {
       note,
       date,
       createdAt: Date.now(),
+      payer,
     };
     setData(prev => ({
       ...prev,
@@ -39,7 +40,7 @@ export function useExpenses() {
   }, []);
 
   const clearAll = useCallback(() => {
-    setData({ expenses: [], roommates: 2 });
+    setData({ expenses: [], roommates: 2, members: [] });
   }, []);
 
   const getMonthExpenses = useCallback((year: number, month: number): Expense[] => {
@@ -77,6 +78,36 @@ export function useExpenses() {
     return totals;
   }, [data.expenses]);
 
+  const getPayerTotal = useCallback((year: number, month: number): Record<string, number> => {
+    const expenses = getMonthExpenses(year, month);
+    const result: Record<string, number> = {};
+    for (const e of expenses) {
+      result[e.payer] = (result[e.payer] || 0) + e.amount;
+    }
+    return result;
+  }, [getMonthExpenses]);
+
+  const addMember = useCallback((name: string) => {
+    setData(prev => ({
+      ...prev,
+      members: addMemberUtil(prev.members, name),
+    }));
+  }, []);
+
+  const updateMember = useCallback((id: string, name: string) => {
+    setData(prev => ({
+      ...prev,
+      members: updateMemberUtil(prev.members, id, name),
+    }));
+  }, []);
+
+  const removeMember = useCallback((id: string) => {
+    setData(prev => ({
+      ...prev,
+      members: deleteMemberUtil(prev.members, id),
+    }));
+  }, []);
+
   return {
     data,
     add,
@@ -88,5 +119,9 @@ export function useExpenses() {
     getCategoryTotal,
     getYearTotal,
     getMonthlyTotals,
+    getPayerTotal,
+    addMember,
+    updateMember,
+    removeMember,
   };
 }

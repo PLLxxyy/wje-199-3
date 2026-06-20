@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { CATEGORIES } from '../types/Expense';
+import { CATEGORIES, Member } from '../types/Expense';
 import { BarChart } from '../components/BarChart';
 
 interface StatsPageProps {
@@ -9,12 +9,14 @@ interface StatsPageProps {
   onNextMonth: () => void;
   monthTotal: number;
   categoryTotals: Record<string, number>;
+  payerTotals: Record<string, number>;
+  members: Member[];
   roommates: number;
 }
 
 export const StatsPage: React.FC<StatsPageProps> = ({
   year, month, onPrevMonth, onNextMonth,
-  monthTotal, categoryTotals, roommates,
+  monthTotal, categoryTotals, payerTotals, members, roommates,
 }) => {
   const monthLabel = `${year}年${month}月`;
 
@@ -28,6 +30,17 @@ export const StatsPage: React.FC<StatsPageProps> = ({
       .filter(c => c.amount > 0)
       .sort((a, b) => b.amount - a.amount);
   }, [categoryTotals, monthTotal]);
+
+  const sortedPayers = useMemo(() => {
+    return members
+      .map(m => ({
+        ...m,
+        amount: payerTotals[m.id] || 0,
+        pct: monthTotal > 0 ? ((payerTotals[m.id] || 0) / monthTotal * 100) : 0,
+      }))
+      .filter(p => p.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+  }, [members, payerTotals, monthTotal]);
 
   const hasData = monthTotal > 0;
 
@@ -51,6 +64,59 @@ export const StatsPage: React.FC<StatsPageProps> = ({
           <div className="stats-total-value">¥{monthTotal.toFixed(monthTotal % 1 === 0 ? 0 : 2)}</div>
           <div className="stats-total-label">本月总支出</div>
         </div>
+
+        {/* Payer breakdown */}
+        {sortedPayers.length > 0 && (
+          <div className="chart-card">
+            <div className="chart-title">谁花了多少</div>
+            {sortedPayers.map(payer => (
+              <div key={payer.id} style={{ marginBottom: 12 }}>
+                <div style={{
+                  display: 'flex', justifyContent: 'space-between',
+                  fontSize: 14, marginBottom: 4
+                }}>
+                  <span>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        width: 20,
+                        height: 20,
+                        borderRadius: '50%',
+                        background: payer.color,
+                        color: 'white',
+                        fontSize: 12,
+                        textAlign: 'center',
+                        lineHeight: '20px',
+                        marginRight: 6,
+                        verticalAlign: 'middle',
+                      }}
+                    >
+                      {payer.name.charAt(0)}
+                    </span>
+                    {payer.name}
+                  </span>
+                  <span style={{ fontWeight: 600 }}>
+                    ¥{payer.amount.toFixed(payer.amount % 1 === 0 ? 0 : 2)}
+                    <span style={{ color: '#999', fontSize: 12, marginLeft: 4 }}>
+                      ({payer.pct.toFixed(1)}%)
+                    </span>
+                  </span>
+                </div>
+                <div style={{
+                  height: 8, background: '#F0F0F0', borderRadius: 4, overflow: 'hidden'
+                }}>
+                  <div style={{
+                    height: '100%',
+                    width: payer.pct + '%',
+                    background: payer.color,
+                    borderRadius: 4,
+                    transition: 'width 0.4s ease',
+                  }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Bar Chart */}
         <div className="chart-card">

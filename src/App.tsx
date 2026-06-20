@@ -15,7 +15,8 @@ const App: React.FC = () => {
   const {
     data, add, remove, setRoommates, clearAll,
     getMonthExpenses, getMonthTotal, getCategoryTotal,
-    getYearTotal, getMonthlyTotals,
+    getYearTotal, getMonthlyTotals, getPayerTotal,
+    addMember, updateMember, removeMember,
   } = useExpenses();
 
   const [tab, setTab] = useState('home');
@@ -49,6 +50,7 @@ const App: React.FC = () => {
 
   const monthTotal = getMonthTotal(viewYear, viewMonth);
   const categoryTotals = getCategoryTotal(viewYear, viewMonth);
+  const payerTotals = getPayerTotal(viewYear, viewMonth);
   const monthExpenses = getMonthExpenses(viewYear, viewMonth);
   const yearTotal = getYearTotal(yearlyYear);
   const monthlyTotals = getMonthlyTotals(yearlyYear);
@@ -80,7 +82,9 @@ const App: React.FC = () => {
           onNextMonth={handleNextMonth}
           monthTotal={monthTotal}
           categoryTotals={categoryTotals}
+          payerTotals={payerTotals}
           expenses={monthExpenses}
+          members={data.members}
           roommates={data.roommates}
           onAddClick={() => setShowAdd(true)}
           onDelete={remove}
@@ -95,6 +99,8 @@ const App: React.FC = () => {
           onNextMonth={handleNextMonth}
           monthTotal={monthTotal}
           categoryTotals={categoryTotals}
+          payerTotals={payerTotals}
+          members={data.members}
           roommates={data.roommates}
         />
       )}
@@ -112,7 +118,11 @@ const App: React.FC = () => {
       {tab === 'settings' && (
         <SettingsPage
           roommates={data.roommates}
+          members={data.members}
           onSetRoommates={setRoommates}
+          onAddMember={addMember}
+          onUpdateMember={updateMember}
+          onDeleteMember={removeMember}
           onClearAll={clearAll}
         />
       )}
@@ -121,6 +131,7 @@ const App: React.FC = () => {
 
       {showAdd && (
         <AddExpenseModal
+          members={data.members}
           onSubmit={add}
           onClose={() => setShowAdd(false)}
         />

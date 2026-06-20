@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { CATEGORIES, getCategoryById } from '../types/Expense';
+import { CATEGORIES, getCategoryById, Member } from '../types/Expense';
 import { Expense } from '../types/Expense';
 
 interface HomePageProps {
@@ -9,7 +9,9 @@ interface HomePageProps {
   onNextMonth: () => void;
   monthTotal: number;
   categoryTotals: Record<string, number>;
+  payerTotals: Record<string, number>;
   expenses: Expense[];
+  members: Member[];
   roommates: number;
   onAddClick: () => void;
   onDelete: (id: string) => void;
@@ -17,8 +19,8 @@ interface HomePageProps {
 
 export const HomePage: React.FC<HomePageProps> = ({
   year, month, onPrevMonth, onNextMonth,
-  monthTotal, categoryTotals, expenses,
-  roommates, onAddClick, onDelete,
+  monthTotal, categoryTotals, payerTotals, expenses,
+  members, roommates, onAddClick, onDelete,
 }) => {
   const [expandedCat, setExpandedCat] = useState<string | null>(null);
   const [showSplit, setShowSplit] = useState(false);
@@ -36,7 +38,20 @@ export const HomePage: React.FC<HomePageProps> = ({
       .sort((a, b) => b.total - a.total);
   }, [categoryTotals, expenses]);
 
+  const payerItems = useMemo(() => {
+    return members
+      .map(m => ({
+        ...m,
+        total: payerTotals[m.id] || 0,
+        count: expenses.filter(e => e.payer === m.id).length,
+      }))
+      .filter(item => item.total > 0)
+      .sort((a, b) => b.total - a.total);
+  }, [members, payerTotals, expenses]);
+
   const perPerson = roommates > 0 ? monthTotal / roommates : 0;
+
+  const getMemberById = (id: string) => members.find(m => m.id === id);
 
   const groupedExpenses = useMemo(() => {
     if (!expandedCat) return [];
@@ -64,6 +79,30 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
 
+        {/* Payer breakdown */}
+        {payerItems.length > 0 && (
+          <>
+            <div className="section-title">谁花了多少</div>
+            <div className="cat-card">
+              {payerItems.map(item => (
+                <div key={item.id} className="cat-item">
+                  <div
+                    className="cat-icon"
+                    style={{ background: item.color + '20', color: item.color }}
+                  >
+                    {item.name.charAt(0)}
+                  </div>
+                  <div className="cat-info">
+                    <div className="cat-name">{item.name}</div>
+                    <div className="cat-count">{item.count}笔</div>
+                  </div>
+                  <div className="cat-amount">¥{formatAmount(item.total)}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
         {/* Category breakdown */}
         {categoryItems.length > 0 ? (
           <>
@@ -89,18 +128,32 @@ export const HomePage: React.FC<HomePageProps> = ({
                   </div>
                   {expandedCat === item.id && groupedExpenses.length > 0 && (
                     <>
-                      {groupedExpenses.map(exp => (
-                        <div className="expense-row" key={exp.id}>
-                          <span className="expense-date">{exp.date.slice(5)}</span>
-                          <span className="expense-note">{exp.note || '-'}</span>
-                          <span className="expense-amount">¥{formatAmount(exp.amount)}</span>
-                          <button
-                            className="expense-delete"
-                            onClick={(e) => { e.stopPropagation(); onDelete(exp.id); }}
-                            title="删除"
-                          >✕</button>
-                        </div>
-                      ))}
+                      {groupedExpenses.map(exp => {
+                        const payer = getMemberById(exp.payer);
+                        return (
+                          <div className="expense-row" key={exp.id}>
+                            <span className="expense-date">{exp.date.slice(5)}</span>
+                            <span className="expense-note">{exp.note || '-'}</span>
+                            {payer && (
+                              <span
+                                className="expense-payer"
+                                style={{
+                                  background: payer.color + '20',
+                                  color: payer.color,
+                                }}
+                              >
+                                {payer.name}
+                              </span>
+                            )}
+                            <span className="expense-amount">¥{formatAmount(exp.amount)}</span>
+                            <button
+                              className="expense-delete"
+                              onClick={(e) => { e.stopPropagation(); onDelete(exp.id); }}
+                              title="删除"
+                            >✕</button>
+                          </div>
+                        );
+                      })}
                     </>
                   )}
                 </React.Fragment>

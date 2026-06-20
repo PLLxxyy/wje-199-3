@@ -5,6 +5,13 @@ export interface Expense {
   note: string;
   date: string; // YYYY-MM-DD
   createdAt: number;
+  payer: string; // member id
+}
+
+export interface Member {
+  id: string;
+  name: string;
+  color: string;
 }
 
 export interface Category {
@@ -31,6 +38,7 @@ export function getCategoryById(id: string): Category {
 export interface AppData {
   expenses: Expense[];
   roommates: number;
+  members: Member[];
 }
 
 export function getMonthKey(year: number, month: number): string {

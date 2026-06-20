@@ -747,6 +747,115 @@
         background: var(--danger);
         color: white;
       }
+
+      /* Payer selector */
+      .payer-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+      .payer-chip {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 12px 4px;
+        border-radius: var(--radius);
+        border: 2px solid var(--border);
+        background: white;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .payer-chip:hover { border-color: #ccc; }
+      .payer-chip.selected {
+        background: var(--primary-light);
+      }
+      .payer-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .payer-name {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+      .payer-chip.selected .payer-name {
+        color: var(--primary);
+        font-weight: 600;
+      }
+
+      /* Expense row payer tag */
+      .expense-payer {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-weight: 500;
+        margin-right: 8px;
+        flex-shrink: 0;
+      }
+
+      /* Member avatar in settings */
+      .member-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 14px;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+
+      /* Member action buttons */
+      .member-action-btn {
+        background: none;
+        border: 1px solid var(--border);
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .member-action-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .member-action-delete:hover {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+
+      /* Add member button */
+      .btn-add-member {
+        width: 100%;
+        background: none;
+        border: 2px dashed var(--border);
+        padding: 12px;
+        border-radius: var(--radius);
+        font-size: 14px;
+        color: var(--text-hint);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .btn-add-member:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+        background: var(--primary-light);
+      }
+
+      .confirm-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
     </style>
   </head>
   <body>
